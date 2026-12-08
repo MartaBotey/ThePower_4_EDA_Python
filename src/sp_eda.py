@@ -9,6 +9,7 @@ def eda_preliminar (df):
     - Información general del DataFrame (tipo de datos, nulos,..)
     - Porcentaje de valors nulos por columna
     - Conteo de filas duplicadas
+    - Estadísticas numéricas sin ningun ajuste de valores y sin tener en cuenta los valores str
     - Distribución de valores para columans categóricas
 
     parameters:
@@ -21,19 +22,24 @@ def eda_preliminar (df):
 
     print('----------------------')
     print('DIMENSIONES')
-    print(f'Nuestro conjunto de datos presenta un todal de {df.shape[0]} filas y {df.shape[1]} columnas.')
+    print(f'Nuestro conjunto de datos presenta un total de {df.shape[0]} filas y {df.shape[1]} columnas.')
    
     print('----------------------')
     print ('INFO')
     display(df.info())
 
     print('----------------------')
-    print ('NULOS %')
+    print ('NULOS ') # detectar todos los valores nulos, aqui hemos visto que es lo mismo entre isna y isnull
     display(df.isnull().mean()*100)
 
     print('----------------------')
     print ('DUPLICADOS')
     print(f'Tenemos un total de {df.duplicated().sum()} duplicados')
+
+    print('----------------------')
+    print ('ESTADÍSTICOS NUMÉRICAS')
+    display(df.describe().T) #.T para invertir filas/columnas
+
 
     print('----------------------')
     print ('FRECUENCIA CATEGÓRICAS')
