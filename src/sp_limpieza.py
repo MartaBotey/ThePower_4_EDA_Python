@@ -23,13 +23,13 @@ def conv_int (df, cols=None):
 
     Parameters:
         df (pd.DataFrame): DataFrame a modificar.
-        cols (list[str] | None): Nombres de las columnas a procesar. Si es None, se usa ['age', 'default', 'housing', 'loan'].
+        cols (list[str] | None): Nombres de las columnas a procesar. Si es None, se usa ['age'].
 
     Returns:
         None
     """
     if cols is None:
-        cols = ['age', 'default', 'housing', 'loan']
+        cols = ['age']
     for col in cols:
         if col in df.columns:
             # comprobamos que no hay decimales distintos a 0 antes de convertir
@@ -58,34 +58,51 @@ def comas (df):
 meses = {'enero': '01', 'febrero': '02', 'marzo': '03', 'abril': '04', 'mayo': '05', 'junio': '06', 'julio': '07', 'agosto': '08', 'septiembre': '09', 'octubre': '10', 'noviembre': '11', 'diciembre': '12'}
 
 
-MAPA_SINO = {1: "yes", 0: "no"}
-MAPA_BINARIO = {"yes": 1, "no": 0}
+COLS_NUM_BOOL = ['default', 'housing', 'loan']
+MAPA_NUM_BOOL = {1: True, 0: False}
 
-def crear_mapear_columnas (df, cols=None, mapa=None, sufijo="_str", tipo="string", limpiar_texto=False):
-    """
-    Crea columnas nuevas mapeando valores mediante un diccionario y asignando un tipo de dato.
-
-    Recorre las columnas indicadas si existen en el DataFrame, limpia el texto (sin mayúsculas ni espacios extremos), aplica el mapeo y guarda el resultado  en una columna nueva con el sufijo especificado.
+def conv_bool(df, cols=None, mapa=None):
+    """Convierte columnas a tipo booleano nullable ('boolean') conservando nulos (<NA>).
 
     Parameters:
-        df (pd.DataFrame): DataFrame en el que se crearán las nuevas columnas.
-        cols (list[str] | None): Nombres de las columnas a mapear. Si es None, se usa ["default", "housing", "loan"].
-        mapa (dict | None): Diccionario de correspondencia para `.map(...)`. Si es None, se usa `MAPA_SINO`.
-        sufijo (str): Texto añadido al nombre original para nombrar la nueva columna. Por defecto `"_str"`.
-        tipo (str): Tipo de dato final (`dtype`) al que se convierte la nueva columna. Por defecto `"string"`.
-        limpiar_texto (bool): Si es `True`, convierte a `"string"`, quita espacios en los extremos y pasa a minúsculas antes de mapear. Por defecto `False`.
+        df (pd.DataFrame): DataFrame a modificar.
+        cols (list[str] | None): Columnas a convertir. Si es None, se usa `COLS_NUM_BOOL`.
+        mapa (dict | None): Diccionario de mapeo hacia True/False. Si es None, se usa `MAPA_NUM_BOOL`.
+        limpiar_texto (bool): Si es `True`, limpia texto antes de mapear. Por defecto `False`.
 
     Returns:
         None
     """
     if cols is None:
-        cols = ["default", "housing", "loan"]
+        cols = COLS_NUM_BOOL
     if mapa is None:
-        mapa = MAPA_SINO
+        mapa = MAPA_NUM_BOOL
 
     for col in cols:
         if col in df.columns:
-            serie = df[col]
-            if limpiar_texto:
-                serie = serie.astype("string").str.strip().str.lower()
-            df[f"{col}{sufijo}"] = serie.map(mapa).astype(tipo)
+            df[col] = df[col].map(mapa).astype("boolean")
+
+def add_converted_columns(df, bool_cols=('default', 'housing', 'loan'), yesno_col='y', new_bool_col='y_bool'):
+    """
+    Crea columnas nuevas a partir de columnas booleanas y de la columna objetivo.
+
+    Mapea los valores True/False de las columnas indicadas a "yes"/"no" en nuevas
+    columnas con el sufijo "_num" (conservando los valores <NA>), y convierte la
+    columna "y" (ya en minúsculas) a booleano en una nueva columna.
+
+    Argumentos:
+        df: DataFrame en el que se añadirán las nuevas columnas.
+        bool_cols: Columnas booleanas a convertir a "yes"/"no". Por defecto
+            ("default", "housing", "loan").
+        yesno_col: Columna con valores "yes"/"no" en minúsculas. Por defecto "y".
+        new_bool_col: Nombre de la nueva columna booleana. Por defecto "y_bool".
+
+    Returns:
+        None
+    """
+# Creamos default_num, housing_num y loan_num manteniendo los valores <NA>
+    for col in bool_cols:
+        df[f"{col}_num"] = df[col].map({True: "yes", False: "no"}).astype("string")
+
+    # Convertimos y a_bool
+    df[new_bool_col] = df[yesno_col].map({"yes": True, "no": False}).astype("boolean")
