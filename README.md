@@ -81,7 +81,7 @@ Para empezar ralizamos un eda preliminar para verificar los datos con los que va
     - Porcentaje de valors nulos por columna: Las columans con más nulos y que se debaran tener en cuenta para los anlaisis son: euribor3m 21.5%, default 20% y age 12%. 
     - Conteo de filas duplicadas: no tenemos duplicados
     - Estadísticas numéricas sin ningun ajuste de valores y sin tener en cuenta los valores str.
-            - `pdays`contiene muchas veces el valor 999.
+            - `pdays`contiene muchas veces el valor 999 ((código típico de «no contactado previamente»).
             - La edad se encutra entre 17 y 98 años
     - Distribución de valores para columans categóricas:
              - La columna `unnamed:0`parece un valor antiguo, que no corresponde con un valore de id, y que o está definido en las columnas de la tabla, se deberá eliminar. 
@@ -94,6 +94,16 @@ A continuación realizamos la limpieza de los datos que hemos visto y se deben a
 Seguido revisamos los valores nulos:
 vemos que `loan`y `marital`, que tiene un porcentaje bajo de nulos,  tienen una clara mayoria y se podria imputar la moda si se necessitan los datos.
 la columan ´default´ tine aprox un 21% de nulos pero un 79% tinen resultado no.
+
+En el momento de revisar los nulos vemos:
+nulos categóricos: 'job', 'marital', 'education' contienen valores nulos con un % inferior a 5. Para estos passamos los nulso a 'desconocido'.
+
+outliers:
+Falsos outliers por concentración (pdays, previous): la regla del IQR los marca solo porque la mayoría de filas tienen el mismo valor (999 en pdays, 0 en previous), haciendo que el rango intercuartílico sea 0. Son datos completamente válidos.
+Valor macroeconómico puntual (cons_conf_idx): ese -26,9 corresponde a un mes concreto del índice de confianza del consumidor, no a un dato erróneo.
+outliers de 'duration' y 'campaign' no se eliminan: porcentaje relevante y valores reales de negocio. y no contienen nulos
+
+booleanso y data no se tocan y se quedaran con nulos
 
 ### 🤝 Contribuciones
 

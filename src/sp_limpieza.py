@@ -106,3 +106,36 @@ def add_converted_columns(df, bool_cols=('default', 'housing', 'loan'), yesno_co
 
     # Convertimos y a_bool
     df[new_bool_col] = df[yesno_col].map({"yes": True, "no": False}).astype("boolean")
+
+
+
+
+
+#Para que al cargar el csv los valores salgan como se han ajustado:
+def cargar_limpios(ruta="../data/data_limpios.csv"):
+    """
+    Carga el fichero de datos limpios y restaura los tipos de datos ajustados.
+
+    Lee el CSV transformando la columna de fecha y reasigna los tipos booleanos
+    nullable ('boolean') y entero nullable ('Int64') que el formato CSV no
+    conserva por sí solo al volver a cargarse.
+
+    Argumentos:
+        ruta: Ruta del fichero CSV limpio a cargar. 
+
+    Returns:
+        pd.DataFrame: DataFrame cargado con los tipos de datos ajustados.
+    """
+    #transformamos la columna data
+    df = pd.read_csv(ruta, parse_dates=["date"])
+    
+    # Restauramos columnas booleanas conservando nulos
+    for col in ["default", "housing", "loan", "y_bool"]:
+        if col in df.columns:
+            df[col] = df[col].astype("boolean")
+
+    # Restauramos age como entero nullable para mantener los valores faltantes
+    if "age" in df.columns:
+        df["age"] = df["age"].astype("Int64")
+
+    return df

@@ -40,7 +40,6 @@ def eda_preliminar (df):
     print ('ESTADÍSTICOS NUMÉRICAS')
     display(df.describe().T) #.T para invertir filas/columnas
 
-
     print('----------------------')
     print ('FRECUENCIA CATEGÓRICAS')
     for col in df.select_dtypes(include= str).columns:
