@@ -112,7 +112,7 @@ def add_converted_columns(df, bool_cols=('default', 'housing', 'loan'), yesno_co
 
 
 #Para que al cargar el csv los valores salgan como se han ajustado:
-def cargar_limpios(ruta="../data/data_limpios.csv"):
+def cargar_limpios(ruta="../data/processed/data_limpios.csv"):
     """
     Carga el fichero de datos limpios y restaura los tipos de datos ajustados.
 
@@ -127,7 +127,7 @@ def cargar_limpios(ruta="../data/data_limpios.csv"):
         pd.DataFrame: DataFrame cargado con los tipos de datos ajustados.
     """
     #transformamos la columna data
-    df = pd.read_csv(ruta, parse_dates=["date"])
+    df = pd.read_csv(ruta, parse_dates=['date', 'dt_customer'])
     
     # Restauramos columnas booleanas conservando nulos
     for col in ["default", "housing", "loan", "y_bool"]:

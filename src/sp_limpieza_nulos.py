@@ -33,7 +33,7 @@ def col_categoricas(df, df_nulos):
                 - Identificación de columans categoricas con nulos
                 - Distriución porcentual de sus valores
     """
-    col_cat = df_nulos.select_dtypes(include=['str']).columns[:-3]
+    col_cat = df_nulos.select_dtypes(include=['object', 'str']).columns[:-3]
     for col in col_cat:
         print(col.upper())
         display(df[col].value_counts()/df.shape[0]*100)
@@ -42,9 +42,12 @@ def col_categoricas(df, df_nulos):
 
 
 def subplot_col_cat(dataframe):
-    """ Funcion para generar los graficos de columnas categóricas"""
+    """ Funcion para generar los graficos de columnas categóricas. se excluien las columnas que se han generado duplicada"""
+    cols_excluir = ['default_num', 'housing_num', 'loan_num']
+    dataframe = dataframe.drop(columns=cols_excluir, errors='ignore')
+
     # Seleccionar columnas categóricas
-    categorical_cols = dataframe.select_dtypes(include=['str']).columns
+    categorical_cols = dataframe.select_dtypes(include=['object', 'str']).columns
 
     if len(categorical_cols) == 0:
         return "No hay columnas categóricas en el DataFrame."
@@ -151,4 +154,4 @@ def calculo_outliers (df, cols):
 
         per_outliers = round(num_outliers /df.shape[0]*100, 2)
 
-        print(f'En la columna {col.upper()} tenemos un total de {num_outliers}, lo que representa un {per_outliers}% del total')
+        print(f'En la columna {col.upper()} tenemos un total de {num_outliers} outliers, lo que representa un {per_outliers}% del total')
