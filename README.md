@@ -27,9 +27,11 @@ Las columnas que tenemos en el primer dataset ('bank-additional.csv') son:
 - nr.employed: El número de empleados. 
 - y: Indica si el cliente ha suscrito un producto o servicio (Sí/No). 
 - date: La fecha en la que se realizó la interacción con el cliente. 
-- contact_month: Mes en el que se realizó la interacción con el cliente durante la campaña de marketing. 
-- contact_year: Año en el que se realizó la interacción con el cliente durante la campaña de marketing. 
+- latitude: coordenadas de latitude
+- longitude: coordenadas de longitud
 - id_: Un identificador único para cada registro en el dataset. 
+
+Las columnas latitude y longitude no estaban indicadas en el fichero inicial del proyecto, reemplazan contact_month y contact_year.
 
 El segundo set de datos ('customer-details.xlsx') es un archivo Excel que nos da información sobre las características demográficas y comportamiento de compra de los clientes del banco. Este Excel consta de 3 hojas de trabajo diferentes, en cada una de ellas tenemos los clientes que entraron en el banco en diferentes años. Sus columnas son:
 - Income: Representa el ingreso anual del cliente en términos monetarios.
@@ -49,21 +51,27 @@ Requisitos del proyecto:
 
 ### 📂 Estructura del proyecto
 
-```text
 ThePower_4_EDA_Python
 ├── data/
-│   └── bank-additional.csv : dataset inicial
-│   └── customer-details.xlsx : dataset inicial
-│   └── data_limpios.csv : generado con los datos limpios
+│   └── processed (generados)
+│   │   ├──  bank_customer_merged.csv
+│   │   ├── data_limpios_nulos.csv
+│   │   └── data_limpios.csv
+│   └── raw (datos originales)
+│   │   ├── bank-additional.csv : dataset inicial
+│   │   └──customer-details.xlsx : dataset inicial
+│
 ├── notebooks/ : hojas de trabajo
 │   └── 1_eda_preliminar.ipynb
 │   └── 2_limpieza_datos.ipynb
 │   └── 3_nulos.ipynb
+│
 ├── src
 │   └── sp_eda.py
 │   └── sp_limieza.py
+│   └── sp_limieza_nulos.py
+│
 ├── .gitignore : ficheros que no se deben transferir al GitHub
-└── DataProject_ Proyecto EDA con Python.docx : información inicial del proyecto
 └── README.md
 
 ### 🛠️ Instalación y requisitos
@@ -72,38 +80,38 @@ ThePower_4_EDA_Python
 - Visual Studio Code
 
 ### 📊 Resultados y conclusiones
-Para empezar ralizamos un eda preliminar para verificar los datos con los que vamos a trabajar:
-    - Muestra aleatoria de 5 filas del DataFrame para poder visualizar todas las columans y alugnos ejemplos de datos.
-    - Dimensiones del DataFrame: Nuestro conjunto de datos presenta un total de 43000 filas y 24 columnas.
-    - Información general del DataFrame (tipo de datos, nulos,..): 
-             - `y` esta como str indicando yes/no, el resto de columnas con Yes/no estan como float, a verificar como los queremos par ralizar el estudio.
-             - Las columnas `cons.price.idx` , `cons.conf.idx`, `euribor3` y `nr.employed` se han bajado con un punto en lugar de coma y por lo tanto se consideran strings, se deberan passar a float.
-    - Porcentaje de valors nulos por columna: Las columans con más nulos y que se debaran tener en cuenta para los anlaisis son: euribor3m 21.5%, default 20% y age 12%. 
-    - Conteo de filas duplicadas: no tenemos duplicados
-    - Estadísticas numéricas sin ningun ajuste de valores y sin tener en cuenta los valores str.
-            - `pdays`contiene muchas veces el valor 999 ((código típico de «no contactado previamente»).
-            - La edad se encutra entre 17 y 98 años
-    - Distribución de valores para columans categóricas:
-             - La columna `unnamed:0`parece un valor antiguo, que no corresponde con un valore de id, y que o está definido en las columnas de la tabla, se deberá eliminar. 
-             - En la columna job observamos que los mas recurrentes son: admin, blue-collar y technician; y los menos recurrentes Student yunemoployed.
-             - El tipo de contacto más usado es el celular.
-             - En la columna `Poutcome` observamos que 37103 no se contactaron/ o no existian durante la campaña anterior
-             -  En la columna `y` hay 38156 NO, clientes que no han suscrito un producto o servicio.
-A continuación realizamos la limpieza de los datos que hemos visto y se deben ajustar para faciilitar el análisis. Se genera un nuevo fichero('data_limpios') con los valores ya limpios.
+1. EDA preliminar y unificación de datos (`1_eda_preliminar.ipynb`)
+* **Fuentes y unión:** Se revisan `bank-additional.csv` y `customer-details.xlsx` (`data/raw/`). Tras comprobar nulos, duplicados y tipos de datos, se unen por `ID` mediante *merge, empleando left join* y se eliminan columnas sobrantes (`Unnamed: 0`, `id_`), guardando el resultado intermedio en `data/processed/bank_customer_merged.csv`.
+* **Dimensiones y muestra:** Se revisa una muestra aleatoria de 5 filas, el volumen total (43.000 filas y 28 columnas en esta fase) y los tipos de datos (`info()`). Los id son todo valores únicos.
+* **Incidencias de formato y tipos:**
+  * `y` aparece como texto (`yes`/`no`), mientras que otras columnas binarias (`default`, `housing`, `loan`) presentan formatos distintos o valores nulos que conviene revisar para el análisis. Hay una gran diferencia entre ellos: no =38156 y yes= 4844
+  * Las variables decimales (`cons_price_idx`, `cons_conf_idx`, `euribor3m`, `nr_employed`) requieren asegurar su conversión a tipo numérico (`float`).
+* **Nulos y duplicados:** No hay filas duplicadas exactas. Destacan los porcentajes de nulos en `euribor3m` (21,5 %), `default` (21 %) y `age` (12 %). En los ID no tenemos duplicados.
+* **Distribuciones y valores especiales:**
+  * `pdays` concentra el valor `999` (código habitual de no contactado previamente).
+  * `age` se mueve aproximadamente entre los 17 y los 98 años.
+  * En variables categóricas, destacan `admin`, `blue-collar` y `technician` en `job`, el contacto cellular, un alto peso de valores sin contacto/no existentes en `poutcome` y el desbalanceo de `y` hacia `no` (38.156 casos).
 
-Seguido revisamos los valores nulos:
-vemos que `loan`y `marital`, que tiene un porcentaje bajo de nulos,  tienen una clara mayoria y se podria imputar la moda si se necessitan los datos.
-la columan ´default´ tine aprox un 21% de nulos pero un 79% tinen resultado no.
+## 2. Limpieza de datos y ampliación a 29 columnas (`2_limpieza_datos.ipynb`)
+* **Limpieza y tipos (`src/sp_limpieza.py`):** Se aplican las transformaciones de formato y limpieza sobre el conjunto unificado y se genera `data/processed/data_limpios.csv`.
+* **Columnas booleanas (`default`, `housing`, `loan`, `y`):** Se reemplaza la columan `y` que contenia valores 'yes/no' a 1/0 para que podamos  al lado de la `y` para que tenga formato booleano. Se elimina la columna `y` y se convierten las otras tres columnas a booleanas.
+* **Nuevas columnas de año y mes (`contact_year` y `contact_month`):** se extraen el año y el mes a partir de `date` y se insertan justo después para facilitar el análisis de la evolución temporal de las conversiones.
+* **Exportación y columna `ID`:** al generar `data_limpios` se usa `index=False` para no guardar el índice de pandas y se prescinde de `ID` (ya validado y usado en el *merge*), ya que un identificador no aporta información analítica para el EDA. 
 
-En el momento de revisar los nulos vemos:
-nulos categóricos: 'job', 'marital', 'education' contienen valores nulos con un % inferior a 5. Para estos passamos los nulso a 'desconocido'.
+## 3. Tratamiento de nulos y análisis de outliers (`3_nulos.ipynb`)
+* **Nulos categóricos (`src/sp_limpieza_nulos.py`):** En `job`, `marital` y `education` (con menos de un 5 % de nulos) se imputan los nulos como `'desconocido'`.
+**Nulos numéricos:** 
+ `cons_price_idx` presenta valores nulos tras las transformaciones, se imputan con la mediana por tratarse de una proporción baja y ser robusta frente a valores extremos.
+Se revisa el impacto de los nulos y se decide qué se imputa puntualmente y qué no se toca en esta etapa (como booleanos, fechas, `euribor3m` con un 21,5 %, `default` con un 21 % y `age` con un 12 %), dejando el resultado en `data/processed/data_limpios_nulos.csv`.
+* **Revisión de outliers (boxplots):**
+  * `pdays` y `previous`: el IQR es 0 por la alta concentración en `999` y `0`; son valores válidos y no se eliminan.
+  * `cons_conf_idx`: valores puntuales como `-26,9` corresponden a un momento macroeconómico concreto y se conservan.
+  * `duration` y `campaign`: presentan valores altos reales de campaña; no se eliminan para no perder información relevante.
 
-outliers:
-Falsos outliers por concentración (pdays, previous): la regla del IQR los marca solo porque la mayoría de filas tienen el mismo valor (999 en pdays, 0 en previous), haciendo que el rango intercuartílico sea 0. Son datos completamente válidos.
-Valor macroeconómico puntual (cons_conf_idx): ese -26,9 corresponde a un mes concreto del índice de confianza del consumidor, no a un dato erróneo.
-outliers de 'duration' y 'campaign' no se eliminan: porcentaje relevante y valores reales de negocio. y no contienen nulos
 
-booleanso y data no se tocan y se quedaran con nulos
+
+
+
 
 ### 🤝 Contribuciones
 
