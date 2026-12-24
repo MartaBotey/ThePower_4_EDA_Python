@@ -29,7 +29,7 @@ Las columnas que tenemos en el primer dataset ('bank-additional.csv') son:
 - date: La fecha en la que se realizó la interacción con el cliente. 
 - latitude: coordenadas de latitude
 - longitude: coordenadas de longitud
-- id_: Un identificador único para cada registro en el dataset. 
+- id_: Un identificador único para cada registro en el dataset. <br>
 ⚠️ **Nota sobre la documentación del dataset:** la descripción de columnas facilitada con el proyecto incluía `contact_month` y `contact_year`, pero `bank-additional.csv` no las contiene: en su lugar aparecen `latitude` y `longitude`, que no figuraban en esa descripción. Las coordenadas no pueden ser fechas (sus valores corresponden a ubicaciones en Norteamérica y no se relacionan con `date`), por lo que se trata de una discrepancia entre el documento y el fichero. El año y el mes de contacto se pueden obtener a partir de `date` si hiciera falta.
 
 El segundo set de datos ('customer-details.xlsx') es un archivo Excel que nos da información sobre las características demográficas y comportamiento de compra de los clientes del banco. Este Excel consta de 3 hojas de trabajo diferentes, en cada una de ellas tenemos los clientes que entraron en el banco en diferentes años. Sus columnas son:
@@ -105,25 +105,26 @@ Se genera `data/processed/data_limpios.csv`.
 
 #### 3. Tratamiento de nulos y outliers (`3_nulos.ipynb`)
 src:  (`src/sn_limpieza_nulos.py`)
+
+**Fechas**
+* `date` contiene 248 registros nulos, el 0,58 %, y se decide eliminar esas filas porque no se puede saber a qué valor corresponden.
+
 **Nulos categóricos**
 * `job`, `marital` y `education` (menos de un 5 % de nulos): se imputan como `desconocido`.
 
-**Fechas**
-* `date` contiene 248 registros nulos, el 0,58 %, y se decide eliminar esas filas porque no se puede saber a qué valor corresponden
-
 **Revisión de outliers (boxplots en numéricos)**
 * Se conservan todos, por ser valores reales y no errores:
-  * `duration` (7,14 %) y `campaign` (5,82 %): colas largas legítimas. `duration` solo se conoce tras la llamada.
-  * `previous` (13,71 %): el IQR es 0 porque la mayoría de valores es 0; los valores de 1 a 7 son clientes contactados antes.
+  * `duration` (7,15 %) y `campaign` (5,81 %): colas largas legítimas. `duration` solo se conoce tras la llamada.
+  * `previous` (13,73 %): el IQR es 0 porque la mayoría de valores es 0; los valores de 1 a 7 son clientes contactados antes.
   * `age` (1,03 %): edades plausibles hasta 98 años.
-  * `cons_conf_idx`: un punto aislado (-26,9), que corresponde a un valor concreto del indicador.
+  * `cons_conf_idx`: un único valor atípico (-26,9), compartido por 475 clientes (1,11 %), que corresponde a un valor concreto del indicador.
+* `pdays`: se elimina. No contiene nulos, pero el 96,3 % de los registros vale 999 y el código no es fiable: 4.292 registros con 999 tienen contactos previos según `previous` y `poutcome`. El historial del cliente queda recogido por esas dos columnas, que son coherentes entre sí.
 
 **Nulos numéricos**
 * `euribor3m` (21,5 %): se elimina la columna. No se puede recuperar a partir de otros registros de la misma fecha (hay entre 5 y 44 valores distintos por día) y está muy correlacionada con `emp_var_rate` (0,97) y `nr_employed` (0,95), que no tienen nulos.
 * `cons_price_idx` (1,1 %): se imputa con la mediana global, más robusta que la media ante valores extremos.
 * `age` (11,9 %): se imputa con la mediana de su `job`. Los nulos no se relacionan con la conversión (11,3 % frente a 11,2 %) y la edad típica varía mucho según la ocupación (25 años en `student`, 59 en `retired`).
 * `default`, `housing` y `loan`: No se imputan: pasan de numéricas decimales (1.0/0.0/NaN) a texto (`si`/`no`/`desconocido`). En `default` (20,9 % de nulos) los registros sin dato convierten un 5,2 % frente al 12,9 % de los que declaran `no`, por lo que los nulos no son aleatorios y imputarlos ocultaría esa diferencia. En `housing` y `loan` (2,4 %) la conversión es similar con y sin dato.
-* `pdays`:  Se elimina. El 96,3 % de los registros vale 999 y el código no es fiable: 4.309 registros con 999 tienen contactos previos según `previous` y `poutcome`. El historial del cliente queda recogido por esas dos columnas, que son coherentes entre sí.
 
 **Indicadores macroeconómicos**
 * No siguen la fecha de la llamada (`date`): el mismo día aparecen casi todos sus valores posibles y sus medias anuales son casi idénticas. Sí varían con la fecha de alta del cliente (`dt_customer`), como se comprueba en el EDA. Se conservan como variables descriptivas.
@@ -179,6 +180,7 @@ src:  (`src/se_eda.py`)
 * Todo son asociaciones, no causas.
 * `duration` solo se conoce tras la llamada, por lo que no sirve para decidir a quién llamar.
 * El 12 % de las edades están imputadas con la mediana de su `job`.
+* Algunos segmentos tienen pocos clientes (por ejemplo, 846 en `61+`), por lo que sus porcentajes tienen un margen de error de varios puntos. Las diferencias que se destacan son mucho mayores que ese margen; las diferencias de un punto o menos entre grupos grandes se consideran ruido.
 
 ### 🤝 Contribuciones
 
@@ -187,4 +189,4 @@ Cualquier sugerencia o propuesta de mejora será bienvenida.
 ### ✒️ Autor
 
 Marta Botey <br>
-Dataset y documentación inicail porcionada por The Power. 
+Dataset y documentación inicail proporcionada  por The Power. 

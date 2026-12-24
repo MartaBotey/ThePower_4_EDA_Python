@@ -43,13 +43,13 @@ def preparar_eda(df, mostrar=True):
     - `antiguedad_anos`: años entre el alta del cliente (`dt_customer`) y la llamada (`date`).
     - `antiguedad_group`: tramo de antigüedad (<=2, 2-4, 4-6, 6+ años).
     - `income_group`: quintil de ingresos, con el rango en miles (k) en la etiqueta.
-    - `'previous_group`: tramo de contactos previos (0, 1, 2+)
-    - campaign_group: tramo de llamadas en la campaña (1, 2, 3, 4-5, 6-10, 11+)
+    - `previous_group`: tramo de contactos previos (0, 1, 2+).
+    - `campaign_group`: tramo de llamadas en la campaña (1, 2, 3, 4-5, 6-10, 11+).
 
     Es seguro ejecutarla más de una vez.
 
     Parámetros:
-    df : pd.DataFrame:  DataFrame con las columnas `age`, `date`, `dt_customer`, `income`, `previous` y `campaign`..
+    df : pd.DataFrame:  DataFrame con las columnas `age`, `date`, `dt_customer`, `income`, `previous` y `campaign`.
     mostrar : bool, opcional: Si es True, muestra el recuento de cada grupo creado. Por defecto True.
     """
     df['age_group'] = pd.cut(df['age'], bins=[0, 30, 45, 60, 120],
@@ -60,7 +60,7 @@ def preparar_eda(df, mostrar=True):
                                     labels=['<=2 años', '2-4 años', '4-6 años', '6+ años'],
                                     include_lowest=True)
 
-     #income quantiles para que salga en mil (k)
+    #income quantiles para que salga en mil (k)
     cortes = df['income'].quantile([0, .2, .4, .6, .8, 1]).values
     miles = [round(c / 1000) for c in cortes]
     etiquetas = [f'{miles[i]}-{miles[i + 1]} k' for i in range(5)]
@@ -207,8 +207,19 @@ def correlacion_segmentos(df, segmentos=None, target='y', cmap='viridis'):
 
 
 #Coordenadas
-def mapa_geografia(df, width=1100, height=550):
-    """Dibuja un mapa de dispersión con la tasa de conversión por celdas de 2°."""
+def mapa_geografia(df, width=1100, height=550, estatico=True):
+    """Dibuja un mapa de dispersión con la tasa de conversión por celdas de 2°.
+        
+        Parámetros:
+    df : pd.DataFrame
+        DataFrame con `latitude`, `longitude` e `y`.
+    width, height : int, opcional
+        Tamaño del gráfico en píxeles.
+    estatico : bool, opcional
+        Si es True, se muestra como imagen PNG (se ve también en GitHub).
+        Si es False, se muestra interactivo (solo en Jupyter).
+        """
+    
     df_geo = df.dropna(subset=["latitude", "longitude", "y"]).copy()
     df_geo["lat_bin"] = np.floor(df_geo["latitude"] / 2) * 2
     df_geo["lon_bin"] = np.floor(df_geo["longitude"] / 2) * 2
@@ -243,8 +254,12 @@ def mapa_geografia(df, width=1100, height=550):
         height=height,
         margin=dict(l=10, r=10, t=40, b=10),
     )
-    fig.show()
-
+   
+    # para ver la imagen en github
+    if estatico:
+        fig.show(renderer='png')
+    else:
+        fig.show()
 
 
 COLS_RANKING = ['job', 'education', 'marital', 'age_group', 'default',
