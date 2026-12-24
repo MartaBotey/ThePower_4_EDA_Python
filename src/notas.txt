@@ -1,3 +1,0 @@
-
-**`contact`:** los clientes contactados por `cellular` convierten un 14,7 % (n = 27.232), casi el triple que los contactados por `telephone` (5,2 %, n = 15.520). No se puede saber con estos datos si el canal es la causa o si coincide con otras diferencias entre los clientes.
-como se verifica entonces?
