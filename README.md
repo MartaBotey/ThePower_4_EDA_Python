@@ -30,6 +30,7 @@ Las columnas que tenemos en el primer dataset ('bank-additional.csv') son:
 - latitude: coordenadas de latitude
 - longitude: coordenadas de longitud
 - id_: Un identificador único para cada registro en el dataset. 
+
 ⚠️ **Nota sobre la documentación del dataset:** la descripción de columnas facilitada con el proyecto incluía `contact_month` y `contact_year`, pero `bank-additional.csv` no las contiene: en su lugar aparecen `latitude` y `longitude`, que no figuraban en esa descripción. Las coordenadas no pueden ser fechas (sus valores corresponden a ubicaciones en Norteamérica y no se relacionan con `date`), por lo que se trata de una discrepancia entre el documento y el fichero. El año y el mes de contacto se pueden obtener a partir de `date` si hiciera falta.
 
 El segundo set de datos ('customer-details.xlsx') es un archivo Excel que nos da información sobre las características demográficas y comportamiento de compra de los clientes del banco. Este Excel consta de 3 hojas de trabajo diferentes, en cada una de ellas tenemos los clientes que entraron en el banco en diferentes años. Sus columnas son:
@@ -187,4 +188,4 @@ Cualquier sugerencia o propuesta de mejora será bienvenida.
 ### ✒️ Autor
 
 Marta Botey <br>
-Dataset y documentación inicail porcionada por The Power. 
+Dataset y documentación inicail proporcionada por The Power. 
