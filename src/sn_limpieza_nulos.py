@@ -1,4 +1,5 @@
 # Tratamiento de datos
+import numpy as np
 import pandas as pd
 
 #Visualización
@@ -48,8 +49,6 @@ def info_nulos(df):
     print('MUESTRA DE LAS COLUMNAS CON NULOS')
     display(df_nulos.sample(3))
 
-    return df_nulos   #return final de la funcion
-
 
 
 def nulos_categoricas(df):
@@ -72,39 +71,40 @@ def nulos_categoricas(df):
 
 
 
-def frecuencia_categorias(df, cols):
-    """Muestra el recuento de cada valor de las columnas indicadas, incluidos los nulos.
-
-    Parámetros:  df (pd.DataFrame) : DataFrame a analizar
-    cols : (list) : Nombres de las columnas a revisar.
-    """
-    for col in cols:
-        print(f'\n{col.upper()}')
-        print(df[col].value_counts(dropna=False))
-
-
-
-def graficos_categoricas(df):
+def graficos_categoricas(df, incluir_nulos=True, etiqueta_nulo='SIN_DATO'):
     """Genera un countplot por cada columna categórica del DataFrame.
 
-    Parámetros:  df (pd.DataFrame) : DataFrame a analizar
+    Parámetros: 
+    df (pd.DataFrame) : DataFrame a analizar
+    incluir_nulos (bool) : Si es True, muestra una barra para los nulos en el gráfico
+    etiqueta_nulo (str) : Etiqueta temporal usada solo para visualizar nulos
     """
     cat_cols = df.select_dtypes(include=['object', 'str']).columns
+    cat_con_nulos = [c for c in cat_cols if df[c].isna().any()]
 
-    if len(cat_cols) == 0:
+    if len(cat_con_nulos) == 0:
         print("No hay columnas categóricas.")
         return
-    
+
+    #configurar datos NA en el grafico
+    df_plot = df[cat_con_nulos].copy()
+    if incluir_nulos:
+        for col in cat_con_nulos:
+            if pd.api.types.is_categorical_dtype(df_plot[col]):
+                if etiqueta_nulo not in df_plot[col].cat.categories:
+                    df_plot[col] = df_plot[col].cat.add_categories([etiqueta_nulo])
+            df_plot[col] = df_plot[col].fillna(etiqueta_nulo)
+
     # Configurar el tamaño de la figura
     n_cols = 3
-    num_cols = len(cat_cols)
+    num_cols = len(cat_con_nulos)
     rows = -(-num_cols) // n_cols
     fig, axes = plt.subplots(rows, n_cols, figsize=(15, rows * 5))
     axes = axes.flatten()  # Convertir los ejes a un array de una 1d plano para fácil iteración
 
     # Generar gráficos para cada columna categórica
-    for i, col in enumerate(cat_cols):
-        sns.countplot(data=df, x=col, ax=axes[i], hue=col, palette='tab10', legend=False)
+    for i, col in enumerate(cat_con_nulos):
+        sns.countplot(data=df_plot, x=col, ax=axes[i], hue=col, palette='tab10', legend=False)
         axes[i].set_title(f'Distribución de {col}')
         axes[i].set_xlabel(col)
         axes[i].set_ylabel('Frecuencia')
@@ -122,8 +122,12 @@ def graficos_categoricas(df):
 
 def resumen_numericas(df):
     """Resumen de las columnas numéricas: describe() más % de nulos y outliers (criterio IQR).
-
-    Parámetros:  df (pd.DataFrame) : DataFrame a analizar
+    Notas:
+        - `% outliers` se calcula sobre el total de filas del DataFrame (`len(df)`),
+        incluyendo posibles nulos en la columna.
+        - Las variables binarias o con `nunique() <= 2` quedan en `NaN` en
+        `n outliers` y `% outliers`.
+        Parámetros:  df (pd.DataFrame) : DataFrame a analizar
     """
     num = df.select_dtypes(include='number')
     resumen = num.describe().T #podria ser el df porque solo usa las numericas
@@ -132,18 +136,57 @@ def resumen_numericas(df):
     limite_inf = resumen['25%'] - 1.5 * iqr
     limite_sup = resumen['75%'] + 1.5 * iqr
 
+    binarias = {c for c in num.columns if num[c].dropna().nunique() <= 2}
+
 # Contar outliers por columna, sin los nulos
     n_outliers = {}
     for col in num.columns:
-        serie = num[col].dropna()
-        n_outliers[col] = ((serie < limite_inf[col]) | (serie > limite_sup[col])).sum()
+        if col in binarias:
+            n_outliers[col] = np.nan
+        else:
+            serie = num[col].dropna()
+            n_outliers[col] = ((serie < limite_inf[col]) | (serie > limite_sup[col])).sum()
 
     resumen['% nulos'] = (num.isnull().mean() * 100).round(2)
-    resumen['n outliers'] = pd.Series(n_outliers)
+    resumen['n outliers'] = pd.Series(n_outliers)  #% sobre el total de filas del DataFrame
     resumen['% outliers'] = (resumen['n outliers'] / len(df) * 100).round(2)
 
+#binarias con valor nan en las dos columnas de outliers
+    resumen.loc[list(binarias), ['n outliers', '% outliers']] = float('nan')
     display(resumen.round(2))
 
+
+
+def nulos_numericas(df: pd.DataFrame, mostrar: bool = True):
+    """Calcula y muestra un resumen de las columnas numéricas con valores nulos.
+
+    Este análisis incluye:
+    - Número total de valores nulos por columna numérica (solo columnas con nulos)
+    - Porcentaje de valores nulos ordenado de mayor a menor
+    - Subconjunto del DataFrame únicamente con las columnas numéricas que tienen nulos
+
+    Parámetros:
+        df (pd.DataFrame) : DataFrame a analizar
+        mostrar (bool) : Si es True, imprime el título y muestra la tabla resumen
+    """
+    df_num = df.select_dtypes(include='number')
+
+    resumen_nulos = (
+        pd.DataFrame({
+            'n nulos': df_num.isna().sum(),
+            '% nulos': (df_num.isna().mean() * 100).round(2),
+        })
+        .query('`n nulos` > 0')
+        .sort_values('% nulos', ascending=False)
+    )
+    df_num_nulos = df_num.loc[:, df_num.isna().any()]
+
+    if mostrar:
+        print('NULOS POR COLUMNA NUMÉRICA (solo columnas con nulos)')
+        if resumen_nulos.empty:
+            print('No hay columnas numéricas con valores nulos.')
+        else:
+            display(resumen_nulos)
 
 
 
@@ -182,6 +225,18 @@ def subplot_col_num(dataframe):
     
     
 
+def frecuencia_categorias(df, cols):
+    """Muestra el recuento de cada valor de las columnas indicadas, incluidos los nulos.
+
+    Parámetros:  df (pd.DataFrame) : DataFrame a analizar
+    cols : (list) : Nombres de las columnas a revisar.
+    """
+    for col in cols:
+        print(f'\n{col.upper()}')
+        print(df[col].value_counts(dropna=False))
+
+
+
 def tabla_conversion_categorias(df, cols, target='y'):
     """Muestra la tasa de conversión y el número de registros de cada categoría.
     Para cada columna calcula la media de `target` (la tasa de conversión) y el
@@ -202,15 +257,18 @@ def tabla_conversion_categorias(df, cols, target='y'):
 
 
 
-def booleanas_a_texto(df, cols):
-    """Convierte columnas booleanas a texto ('si'/'no') y los nulos a 'desconocido'.
+def bool_a_texto(df, cols):
+    """Convierte columnas binarias a texto ('si'/'no') y los nulos a 'desconocido'.
+    Funciona con columnas booleanas y con columnas numéricas (1.0 / 0.0 / NaN).
+    Solo actúa sobre las columnas que todavía no son texto, por lo que es seguro
+    ejecutarla más de una vez. Modifica el DataFrame original.
 
-    Solo actúa sobre las columnas que siguen siendo de tipo booleano, por lo
-    que es seguro ejecutarla más de una vez.
-
-    df : pd.DataFrame : DataFrame a transformar.
-    cols : list : Columnas booleanas a convertir.
+    Parámetros:
+    df : pd.DataFrame: DataFrame a transformar.
+    cols : list: Columnas binarias a convertir.
     """
     for col in cols:
-        if str(df[col].dtype) == 'boolean':
-            df[col] = df[col].map({True: 'si', False: 'no'}).fillna('desconocido')
+        if pd.api.types.is_numeric_dtype(df[col]):
+            es_si = df[col].eq(1).fillna(False).astype(bool)
+            es_no = df[col].eq(0).fillna(False).astype(bool)
+            df[col] = np.select([es_si, es_no], ['si', 'no'], default='desconocido')
