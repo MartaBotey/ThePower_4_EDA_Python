@@ -61,15 +61,15 @@ ThePower_4_EDA_Python
 │   │   └──customer-details.xlsx : dataset inicial
 │
 ├── notebooks/ : hojas de trabajo
-│   └── 1_eda_preliminar.ipynb
-│   └── 2_limpieza_datos.ipynb
-│   └── 3_nulos.ipynb
+│   ├── 1_eda_preliminar.ipynb
+│   ├── 2_limpieza_datos.ipynb
+│   ├── 3_nulos.ipynb
 │   └── 4_EDA.ipynb
 │
 ├── src
-│   └── se_eda.py
-│   └── sl_limieza.py
-│   └── sn_limieza_nulos.py
+│   ├── se_eda.py
+│   ├── sl_limieza.py
+│   ├── sn_limieza_nulos.py
 │   └── sp_preliminar.py
 │
 ├── .gitignore : ficheros que no se deben transferir al GitHub
